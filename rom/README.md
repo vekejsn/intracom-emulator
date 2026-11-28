@@ -1,6 +1,6 @@
 # rom/
 
-This folder is where the emulator looks for the firmware, and it starts empty. The firmware belongs to the phone's maker, so it isn't in the repository (`*.bin` is ignored here). You supply a dump of your own phone's firmware chip and let `romprep` turn it into the two files the emulator needs:
+This folder is where the emulator looks for the firmware, and it starts empty. The firmware isn't in this repository (`*.bin` is ignored here). You supply a dump of a firmware chip, such as the one in [intracom-payphones](https://github.com/vekejsn/intracom-payphones/tree/master/firmwares/R4R1C), and let `romprep` turn it into the two files the emulator needs:
 
 ```
 go run ./cmd/romprep -dump path/to/chip-dump.bin

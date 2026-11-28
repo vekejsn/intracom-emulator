@@ -1,10 +1,10 @@
-# intracom_emu
+# intracom-emulator
 
 A Go emulator for the firmware of an Intracom card payphone: the 68HC11 CPU, the board around it (memory banks, EEPROM, flash, keypad matrix, clock, serial port), and enough of a driver to boot the phone, enter the service PIN and make a maintenance call-home to a server over TCP. It was built to test int_manager, a server for these phones, without a real phone.
 
 Every board detail is a provisional model: the CPU is functional, not cycle accurate, and nothing has been compared with a real phone.
 
-**The firmware isn't included.** You need a your own dump of a firmware chip, and `romprep` builds what the emulator needs from it. See [rom/README.md](rom/README.md).
+**The firmware isn't included in this repository.** You need a dump of a firmware chip (one is in [intracom-payphones](https://github.com/vekejsn/intracom-payphones/tree/master/firmwares/R4R1C)), and `romprep` builds what the emulator needs from it. See [rom/README.md](rom/README.md).
 
 ## Getting started
 
