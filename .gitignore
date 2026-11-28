@@ -1,0 +1,27 @@
+# Local firmware dumps, EEPROM and flash images, and checkpoints.
+*.bin
+/saved/
+intracom-nvm.json
+intracom-nvm (*).json
+
+# Local server config and diagnostic captures.
+.env
+/captures/
+*.pcap
+*.pcapng
+*.log
+
+# Go build outputs.
+*.exe
+*.test
+/romdial
+/romphone
+/romprep
+/romtrace
+/romweb
+/coverage.out
+
+# Python caches and local virtual environments.
+__pycache__/
+*.py[cod]
+.venv/

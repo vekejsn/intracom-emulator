@@ -1,0 +1,96 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Intracom ROM dashboard", "version": "1.0.0"},
+  "paths": {
+    "/api/state": {
+      "get": {
+        "operationId": "getState",
+        "responses": {"200": {"$ref": "#/components/responses/State"}}
+      }
+    },
+    "/api/command": {
+      "post": {
+        "operationId": "controlPhone",
+        "description": "run starts background execution. Pause before step, run_ms or type. A firmware fault or CPU STOP is returned in the state even when the HTTP request succeeds. Wake or lift the handset from on-hook to cold-boot from STOP with working NVM intact.",
+        "requestBody": {"required": true, "content": {"application/json": {
+          "schema": {"$ref": "#/components/schemas/Command"},
+          "examples": {
+            "bootService": {"value": {"action": "reset", "service": true}},
+            "boundedRun": {"value": {"action": "run_ms", "ms": 500}},
+            "liftHandset": {"value": {"action": "handset", "offHook": true}},
+            "wakePaused": {"value": {"action": "wake", "resume": false}},
+            "advanceSleepingClock": {"value": {"action": "sleep_ms", "ms": 60000}},
+            "tapKey": {"value": {"action": "tap", "keys": "1"}},
+            "holdKey": {"value": {"action": "key", "keys": "1", "pressed": true}},
+            "typeKeys": {"value": {"action": "type", "keys": "123#"}}
+          }
+        }}},
+        "responses": {"200": {"$ref": "#/components/responses/State"}, "400": {"description": "Invalid or inapplicable command"}, "415": {"description": "Expected application/json"}}
+      }
+    },
+    "/api/nvm": {
+      "get": {
+        "operationId": "exportNVM",
+        "responses": {"200": {"description": "Working EEPROM and optional flash", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Checkpoint"}}}}}
+      },
+      "put": {
+        "operationId": "restoreNVM",
+        "description": "Replace working EEPROM and flash, then reset paused. Does not restore CPU, input, or peripheral timing state.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Checkpoint"}}}},
+        "responses": {"200": {"$ref": "#/components/responses/State"}, "400": {"description": "Invalid checkpoint or different ROM"}, "409": {"description": "Phone is running"}, "415": {"description": "Expected application/json"}}
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "State": {"description": "Current phone state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/State"}}}}
+    },
+    "schemas": {
+      "Command": {
+        "type": "object", "required": ["action"], "additionalProperties": false,
+        "properties": {
+          "action": {"type": "string", "enum": ["run", "pause", "reset", "wake", "step", "run_ms", "sleep_ms", "handset", "key", "type", "tap", "insert_card", "remove_card"]},
+          "cardId": {"type": "string", "pattern": "^[0-9a-fA-F]{16}$", "description": "Required for insert_card"},
+          "credit": {"type": "integer", "minimum": 0, "maximum": 65535, "default": 100},
+          "nominal": {"type": "integer", "minimum": 0, "maximum": 16777215, "default": 100},
+          "service": {"type": "boolean", "nullable": true, "description": "Optional reset profile override"},
+          "offHook": {"type": "boolean", "nullable": true, "description": "Required for handset; optional override at reset"},
+          "resume": {"type": "boolean", "nullable": true, "description": "Optional for wake; defaults to whether the emulator was running before sleep"},
+          "steps": {"type": "integer", "minimum": 1, "maximum": 200000, "description": "Required for step"},
+          "ms": {"type": "integer", "minimum": 1, "maximum": 86400000, "description": "run_ms accepts up to 10000 ms; sleep_ms accepts up to 86400000 ms with RTC wake enabled and CPU in STOP with automatic RTC progression paused. It stops at the first alarm."},
+          "keys": {"type": "string", "pattern": "^[0-9A-D*#]{1,32}$", "description": "One character for key or tap, or a sequence for type. Tap presses and releases the key and works even while running."},
+          "pressed": {"type": "boolean", "description": "Required for key"}
+        }
+      },
+      "State": {
+        "type": "object",
+        "properties": {
+          "running": {"type": "boolean"}, "service": {"type": "boolean"}, "offHook": {"type": "boolean"},
+          "held": {"type": "string"}, "fault": {"type": "string"}, "lcdEnabled": {"type": "boolean"},
+          "lcd": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}},
+          "cpu": {"type": "object", "description": "68HC11 registers A, B, X, Y, SP, PC, CCR", "additionalProperties": {"type": "integer"}},
+          "waiting": {"type": "boolean"}, "stopped": {"type": "boolean", "description": "CPU is asleep in STOP. With RTC wake enabled, only the RTC can advance until wake or reset."},
+          "steps": {"type": "integer"}, "simulatedMs": {"type": "number"},
+          "instructions": {"type": "integer"}, "timer": {"type": "integer"}, "bank": {"type": "integer"},
+          "uart": {"type": "string", "description": "Recent TX bytes in hex"}, "uartCount": {"type": "integer"}, "serialArmed": {"type": "boolean"},
+          "dialed": {"type": "array", "nullable": true, "items": {"type": "string"}},
+          "classified": {"type": "array", "nullable": true, "items": {"type": "string"}},
+          "card": {"type": "object", "nullable": true, "description": "Inserted lab card, or null", "properties": {"id": {"type": "string"}, "credit": {"type": "integer"}}},
+          "rtc": {"type": "object", "description": "Present when RTC wake is enabled (the default)", "properties": {
+            "time": {"type": "string", "format": "date-time"}, "nextAlarm": {"type": "string", "format": "date-time"},
+            "alarmAsserted": {"type": "boolean"}, "alarmWakes": {"type": "integer"}, "sleepClockRuns": {"type": "boolean"}
+          }}
+        }
+      },
+      "Checkpoint": {
+        "type": "object", "required": ["version", "romSha256", "eeprom"], "additionalProperties": false,
+        "properties": {
+          "version": {"type": "integer", "enum": [1]},
+          "romSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "eeprom": {"type": "string", "format": "byte", "description": "32768 decoded bytes"},
+          "flash": {"type": "string", "format": "byte", "description": "262144 decoded bytes if flash is attached; omit to detach"}
+        }
+      }
+    }
+  }
+}

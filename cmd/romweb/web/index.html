@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Intracom INT Emulator</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="shell masthead">
+    <div>
+      <p class="model">Intracom INT</p>
+      <h1>Payphone Emulator</h1>
+    </div>
+    <output id="status" class="status" data-state="connecting">Connecting…</output>
+  </header>
+
+  <main class="shell">
+    <p id="feedback" class="feedback" role="status" hidden></p>
+    <div class="workbench">
+      <section class="execution" aria-labelledby="execution-title">
+        <h2 id="execution-title">Execution</h2>
+        <p class="hint" id="execution-hint">Connecting to the emulator...</p>
+        <div class="row transport" aria-label="Execution controls" role="group">
+          <button id="run" class="primary" type="button" disabled>Run</button>
+          <button id="wake" class="primary" type="button" hidden disabled>Wake</button>
+          <button id="pause" type="button" disabled>Pause</button>
+          <button id="reset" type="button" disabled>Reset</button>
+        </div>
+        <form id="stepping" class="row stepping">
+          <label for="steps">Clock steps</label>
+          <input id="steps" type="number" min="1" max="200000" value="1000" required>
+          <button id="step" type="submit" disabled>Step</button>
+        </form>
+        <label class="check"><input id="service" type="checkbox" disabled> Service switch on reset</label>
+      </section>
+
+      <section class="terminal" aria-labelledby="phone-title">
+        <header class="terminal-header">
+          <h2 id="phone-title">Phone</h2>
+          <span id="hook-state">Handset status unavailable</span>
+        </header>
+        <div class="bezel">
+          <pre id="lcd" class="lcd off" role="img" aria-label="Phone display unavailable"></pre>
+        </div>
+        <div class="handset-controls">
+          <button id="handset" type="button" disabled>Lift handset</button>
+        </div>
+        <div class="keypad" id="keypad" role="group" aria-label="Phone keypad"></div>
+        <form id="typing" class="typing">
+          <label for="keys">Key sequence</label>
+          <div class="row sequence">
+            <input id="keys" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[0-9A-D*#]+" required>
+            <button id="type" type="submit" disabled>Send keys</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="controls">
+        <section id="clock" class="clock" aria-labelledby="clock-title" hidden>
+          <h2 id="clock-title">Real-time clock</h2>
+          <dl class="readouts">
+            <div><dt>Phone time</dt><dd><time id="rtc-time"></time></dd></div>
+            <div><dt>Next alarm</dt><dd id="rtc-next"></dd></div>
+          </dl>
+          <button id="rtc-advance" type="button" hidden disabled>Advance to alarm</button>
+        </section>
+
+        <div class="details">
+          <details>
+            <summary>Test card</summary>
+            <p class="hint" id="card-state">No card inserted.</p>
+            <form class="card-form" id="card-form">
+              <label for="card-id">Card ID (hex)</label>
+              <input id="card-id" value="0034560100000078" maxlength="16" pattern="[0-9A-Fa-f]{16}" spellcheck="false" required>
+              <label for="card-credit">Credit</label>
+              <input id="card-credit" type="number" min="0" max="65535" value="100" required>
+              <label for="card-nominal">Reader nominal</label>
+              <input id="card-nominal" type="number" min="0" max="16777215" value="100" required>
+              <div class="row card-buttons">
+                <button id="insert-card" type="submit" disabled>Insert card</button>
+                <button id="remove-card" type="button" disabled>Remove card</button>
+              </div>
+            </form>
+          </details>
+          <details>
+            <summary>CPU state</summary>
+            <pre id="cpu" class="data">No CPU state yet.</pre>
+          </details>
+          <details>
+            <summary>Phone activity</summary>
+            <dl id="activity" class="readouts activity">
+              <div><dt>Serial receiver</dt><dd id="serial-rx">Unavailable</dd></div>
+              <div><dt id="serial-label">Serial output</dt><dd id="serial-tx">None</dd></div>
+              <div><dt>Dialed</dt><dd id="dialed">None</dd></div>
+              <div><dt>Number classification</dt><dd id="classified">None</dd></div>
+              <div id="alarm-details" hidden><dt>Alarm output</dt><dd id="alarm-state"></dd></div>
+            </dl>
+          </details>
+          <details>
+            <summary>EEPROM and flash</summary>
+            <p class="hint">A checkpoint saves EEPROM and flash. Restoring it resets the CPU.</p>
+            <div class="row checkpoint-controls">
+              <a href="/api/nvm" download>Download checkpoint</a>
+              <input type="file" id="checkpoint" accept=".json,application/json" hidden>
+              <button id="restore" type="button" disabled>Restore checkpoint</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="shell footer">
+    <nav aria-label="API references"><a href="/api/state">Live state JSON</a><a href="/openapi.json">HTTP API</a></nav>
+  </footer>
+</body>
+</html>
